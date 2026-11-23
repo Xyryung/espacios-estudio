@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disponibilidad de espacios de estudio</title>
+<style>
+  :root { --bg:#f6f5f2; --ink:#1d1d1b; --mut:#6b6a66; --line:#dedcd6; --card:#fff;
+          --nula:#b3261e; --baja:#c56a00; --media:#8a7a00; --alta:#2e7d32; --nodata:#7a7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:650; }
+  header .sub { color:var(--mut); font-size:13px; }
+  main { padding:20px 24px; max-width:1100px; }
+  .rooms { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
+  .room { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; cursor:pointer; }
+  .room.sel { outline:2px solid var(--ink); }
+  .room h2 { margin:0 0 6px; font-size:15px; font-weight:600; }
+  .level { display:inline-block; font-weight:700; font-size:22px; letter-spacing:.02em; }
+  .NULA{color:var(--nula)} .BAJA{color:var(--baja)} .MEDIA{color:var(--media)} .ALTA{color:var(--alta)} .NONE{color:var(--nodata)}
+  .counts { margin-top:8px; color:var(--mut); font-size:13px; }
+  .age { font-size:12px; color:var(--mut); margin-top:6px; }
+  .warn { color:var(--nula); font-weight:600; }
+  table { border-collapse: collapse; width:100%; margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:13px; vertical-align:top; }
+  th { background:#efede8; font-weight:600; }
+  .LIBRE{color:var(--alta); font-weight:600} .OBJETO{color:var(--baja); font-weight:600} .PERSONA{color:var(--nula); font-weight:600}
+  details pre { white-space:pre-wrap; font-size:12px; background:#f3f2ee; padding:8px; border-radius:6px; max-height:320px; overflow:auto; }
+  .hint { color:var(--mut); font-size:13px; margin-top:22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Disponibilidad de espacios de estudio</h1>
+  <span class="sub" id="conn">conectando...</span>
+</header>
+<main>
+  <div class="rooms" id="rooms"></div>
+  <section id="detail"></section>
+  <p class="hint">Vista provisional del prototipo. "Sin datos" nunca significa disponible.
+     Pulse una sala para ver el estado de cada puesto y su traza explicativa.</p>
+</main>
+<script>
+const NAMES = {NULA:"Nula", BAJA:"Baja", MEDIA:"Media", ALTA:"Alta"};
+let selected = null;
+
+function roomCard(r) {
+  const ok = r.status === "OK" || r.status === "WARMUP";
+  const lvl = ok && r.level ? r.level : null;
+  const c = r.counts || {};
+  let label = lvl ? NAMES[lvl] : (r.status === "RECALIBRATE" ? "Recalibrar camara" : "Sin datos");
+  if (r.status === "WARMUP") label = "Iniciando";
+  return `<div class="room ${selected===r.room_id?'sel':''}" data-id="${r.room_id}">
+    <h2>${r.room_id}</h2>
+    <div class="level ${lvl||'NONE'}">${label}</div>
+    <div class="counts">${ok ? `${c.LIBRE||0} libres de ${r.total} &middot; ${c.PERSONA||0} con persona &middot; ${c.OBJETO||0} con objeto${c.INCIERTO?` &middot; ${c.INCIERTO} inciertos`:''}` : ''}</div>
+    <div class="age ${r.status!=='OK'?'warn':''}">actualizado hace ${r.age_s} s${r.status!=='OK'?' &middot; '+r.status:''}</div>
+  </div>`;
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/availability");
+    const data = await res.json();
+    const el = document.getElementById("rooms");
+    el.innerHTML = data.rooms.length ? data.rooms.map(roomCard).join("") : "<p>Esperando datos de algun nodo...</p>";
+    el.querySelectorAll(".room").forEach(n => n.onclick = () => { selected = n.dataset.id; refresh(); });
+    if (selected) await detail(selected);
+  } catch (e) { document.getElementById("conn").textContent = "sin conexion con el servidor"; }
+}
+
+async function detail(id) {
+  const res = await fetch(`/api/rooms/${encodeURIComponent(id)}/seats`);
+  if (!res.ok) return;
+  const d = await res.json();
+  const rows = d.seats.map(s => {
+    const tr = s.trace ? `<details><summary>traza</summary><pre>${JSON.stringify(s.trace, null, 2)}</pre></details>` : "<span class='hint'>(el nodo no envia trazas; usar --trace)</span>";
+    return `<tr><td>${s.seat_id}</td><td class="${s.label||''}">${s.label || "iniciando"}${s.low_confidence && s.label ? " (baja confianza)" : ""}</td>
+      <td>${s.value==null?'-':s.value.toFixed(2)}</td><td>${(s.membership||0).toFixed(2)}</td><td>${tr}</td></tr>`;
+  }).join("");
+  document.getElementById("detail").innerHTML = `<h3 style="margin-top:26px">Puestos de ${id}</h3>
+    <p class="hint" style="margin-top:4px">${d.room.explanation||""}</p>
+    <table><tr><th>Puesto</th><th>Estado</th><th>Valor</th><th>Pertenencia</th><th>Diagnostico</th></tr>${rows}</table>`;
+}
+
+const es = new EventSource("/api/stream");
+es.onopen = () => document.getElementById("conn").textContent = "en vivo";
+es.onerror = () => document.getElementById("conn").textContent = "reconectando...";
+es.addEventListener("availability", () => refresh());
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

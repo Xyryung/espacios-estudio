@@ -1,0 +1,38 @@
+# Base de reglas del sistema de estado (Hito 2, seccion 3.3, matrices 1-3).
+# 27 rules = full Cartesian product G x V x P. Edit freely: the engine reads this
+# file at start-up and refuses to run if a combination is missing or two rules
+# share an antecedent with different consequents (Hito 2, section 11.5).
+system: estado
+inputs: [G, V, P]
+output: E
+rules:
+  # --- Matrix: G = BAJO ---
+  - {id: R01, if: {G: BAJO, V: QUIETA, P: BREVE}, then: LIBRE}
+  - {id: R02, if: {G: BAJO, V: QUIETA, P: MEDIA}, then: LIBRE}
+  - {id: R03, if: {G: BAJO, V: QUIETA, P: PROLONGADA}, then: LIBRE}
+  - {id: R04, if: {G: BAJO, V: MODERADA, P: BREVE}, then: LIBRE}
+  - {id: R05, if: {G: BAJO, V: MODERADA, P: MEDIA}, then: LIBRE}
+  - {id: R06, if: {G: BAJO, V: MODERADA, P: PROLONGADA}, then: LIBRE}
+  - {id: R07, if: {G: BAJO, V: ALTA, P: BREVE}, then: LIBRE}
+  - {id: R08, if: {G: BAJO, V: ALTA, P: MEDIA}, then: LIBRE}
+  - {id: R09, if: {G: BAJO, V: ALTA, P: PROLONGADA}, then: LIBRE}
+  # --- Matrix: G = MEDIO ---
+  - {id: R10, if: {G: MEDIO, V: QUIETA, P: BREVE}, then: LIBRE}
+  - {id: R11, if: {G: MEDIO, V: QUIETA, P: MEDIA}, then: OBJETO}
+  - {id: R12, if: {G: MEDIO, V: QUIETA, P: PROLONGADA}, then: OBJETO}
+  - {id: R13, if: {G: MEDIO, V: MODERADA, P: BREVE}, then: LIBRE}
+  - {id: R14, if: {G: MEDIO, V: MODERADA, P: MEDIA}, then: PERSONA}
+  - {id: R15, if: {G: MEDIO, V: MODERADA, P: PROLONGADA}, then: PERSONA}
+  - {id: R16, if: {G: MEDIO, V: ALTA, P: BREVE}, then: PERSONA}
+  - {id: R17, if: {G: MEDIO, V: ALTA, P: MEDIA}, then: PERSONA}
+  - {id: R18, if: {G: MEDIO, V: ALTA, P: PROLONGADA}, then: PERSONA}
+  # --- Matrix: G = ALTO ---
+  - {id: R19, if: {G: ALTO, V: QUIETA, P: BREVE}, then: OBJETO}
+  - {id: R20, if: {G: ALTO, V: QUIETA, P: MEDIA}, then: OBJETO}
+  - {id: R21, if: {G: ALTO, V: QUIETA, P: PROLONGADA}, then: OBJETO}
+  - {id: R22, if: {G: ALTO, V: MODERADA, P: BREVE}, then: PERSONA}
+  - {id: R23, if: {G: ALTO, V: MODERADA, P: MEDIA}, then: PERSONA}
+  - {id: R24, if: {G: ALTO, V: MODERADA, P: PROLONGADA}, then: PERSONA}
+  - {id: R25, if: {G: ALTO, V: ALTA, P: BREVE}, then: PERSONA}
+  - {id: R26, if: {G: ALTO, V: ALTA, P: MEDIA}, then: PERSONA}
+  - {id: R27, if: {G: ALTO, V: ALTA, P: PROLONGADA}, then: PERSONA}

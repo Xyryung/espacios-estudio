@@ -1,0 +1,155 @@
+# Base de medidas difusas (Hito 2, secciones 3.2, 3.3 y 5.1).
+# Everything in this file is DATA read by the inference engine. Changing a value here
+# changes behaviour without touching code (Hito 2, Evaluacion Q7-Q8).
+# All values are STARTING values, to be calibrated on calibration sessions only.
+
+# ---------------------------------------------------------------------------
+# Linguistic variables of the seat-state system (Figure 3 of Hito 2).
+# trap = [a, b, c, d] (a == b gives a left shoulder, c == d a right shoulder)
+# tri  = [a, b, c]
+# ---------------------------------------------------------------------------
+state_variables:
+  G:
+    universe: [0.0, 1.0]
+    terms:
+      BAJO:  {type: trap, params: [0.00, 0.00, 0.18, 0.38]}
+      MEDIO: {type: tri,  params: [0.28, 0.50, 0.72]}
+      ALTO:  {type: trap, params: [0.62, 0.82, 1.00, 1.00]}
+  V:
+    universe: [0.0, 1.0]
+    terms:
+      QUIETA:   {type: trap, params: [0.00, 0.00, 0.12, 0.30]}
+      MODERADA: {type: tri,  params: [0.20, 0.45, 0.70]}
+      ALTA:     {type: trap, params: [0.55, 0.78, 1.00, 1.00]}
+  P:
+    universe: [0.0, 1.0]
+    terms:
+      BREVE:      {type: trap, params: [0.00, 0.00, 0.15, 0.35]}
+      MEDIA:      {type: tri,  params: [0.25, 0.50, 0.75]}
+      PROLONGADA: {type: trap, params: [0.60, 0.82, 1.00, 1.00]}
+  E:
+    universe: [0.0, 1.0]
+    # Order matters: from least to most occupied. Used for the tie-break rule
+    # (Hito 2, section 7.2: ties resolve toward the more occupied state).
+    terms:
+      LIBRE:   {type: trap, params: [0.00, 0.00, 0.14, 0.36]}
+      OBJETO:  {type: tri,  params: [0.28, 0.50, 0.72]}
+      PERSONA: {type: trap, params: [0.64, 0.86, 1.00, 1.00]}
+
+# ---------------------------------------------------------------------------
+# Linguistic variables of the room system (Hito 2, section 3.4).
+# Hito 2 names the terms but does not give breakpoints: these are our own
+# starting values and must be declared as such in the Hito 3 report.
+# Trend T is mapped to [0, 1]: 0.5 = stable, < 0.5 filling up, > 0.5 emptying.
+# ---------------------------------------------------------------------------
+room_variables:
+  F:
+    universe: [0.0, 1.0]
+    terms:
+      ESCASA:   {type: trap, params: [0.00, 0.00, 0.15, 0.35]}
+      MODERADA: {type: tri,  params: [0.25, 0.50, 0.75]}
+      AMPLIA:   {type: trap, params: [0.65, 0.85, 1.00, 1.00]}
+  T:
+    universe: [0.0, 1.0]
+    terms:
+      LLENANDOSE: {type: trap, params: [0.00, 0.00, 0.30, 0.45]}
+      ESTABLE:    {type: tri,  params: [0.35, 0.50, 0.65]}
+      VACIANDOSE: {type: trap, params: [0.55, 0.70, 1.00, 1.00]}
+  D:
+    universe: [0.0, 1.0]
+    terms:
+      NULA:  {type: trap, params: [0.00, 0.00, 0.10, 0.25]}
+      BAJA:  {type: tri,  params: [0.15, 0.35, 0.55]}
+      MEDIA: {type: tri,  params: [0.45, 0.65, 0.85]}
+      ALTA:  {type: trap, params: [0.75, 0.90, 1.00, 1.00]}
+
+# ---------------------------------------------------------------------------
+# Layer 2: Choquet integral with a Sugeno lambda-measure (Hito 2, section 3.2).
+# x1 <- d1 (foreground proportion), x2 <- d2 (differential edge density),
+# x3 <- d3 (solidity). Sum < 1 gives lambda > 0 (superadditive).
+# ---------------------------------------------------------------------------
+choquet:
+  densities: [0.42, 0.30, 0.12]
+
+# Baselines for the central experiment (Hito 2, section 11.2). Fitted values
+# from tools/fit_params.py override these at evaluation time.
+baselines:
+  weighted_mean:
+    weights: [0.50, 0.35, 0.15]      # El Baf et al. (2008): sum = 1, lambda = 0
+  crisp_and:
+    thresholds: [0.10, 0.05, 0.50]   # COINS-style: each descriptor votes, then AND
+    use: [true, true, false]         # which descriptors take part in the AND
+
+# ---------------------------------------------------------------------------
+# Descriptor -> evidence h(x_i) in [0, 1] (Hito 2, section 3.2, first paragraph).
+# Linear ramp: h = clip((d - lo) / (hi - lo), 0, 1).
+# ---------------------------------------------------------------------------
+evidence:
+  d1: {lo: 0.02, hi: 0.30}
+  d2: {lo: 0.00, hi: 1.00}
+  d3: {lo: 0.30, hi: 0.95}
+
+# ---------------------------------------------------------------------------
+# Normalisation of raw descriptors to [0, 1] (open item in Evaluacion Q25).
+# Fit k_* with tools/fit_params.py on CALIBRATION sessions (95th percentile of
+# the raw value over occupied frames), then paste the result here.
+# ---------------------------------------------------------------------------
+normalization:
+  d2_k: 0.05            # raw d2 = edge density(current) - edge density(background)
+  d4_mode: motion       # "intensity" = variance of ROI mean intensity (Hito 2 text)
+                        # "motion"    = mean abs frame difference inside the ROI
+  d4_scale: log         # "linear": (v - floor) / k   "log": log(v / floor) / log(k / floor)
+  d4_intensity_floor: 0.05  # variance of the ROI mean grey level when nothing moves
+  d4_intensity_k: 6.0       # value that maps to 1
+  d4_motion_floor: 0.40     # mean abs frame difference of sensor noise (grey levels)
+  d4_motion_k: 6.0          # value that maps to 1
+
+# ---------------------------------------------------------------------------
+# Working memory: sliding window (Hito 2, section 5.1)
+# ---------------------------------------------------------------------------
+window:
+  frames: 40              # 40 frames at 2 fps = 20 s (E04 used ~21 s)
+  persistence_d1: 0.05    # d5 counts frames where d1 exceeds this
+  min_frames: 6           # before this many frames the seat is "WARMUP"
+
+# ---------------------------------------------------------------------------
+# Background model per seat (see docs/ARCHITECTURE.md, "background maintenance")
+# ---------------------------------------------------------------------------
+background:
+  mode: selective         # "blind" = fixed learning rate (stock MOG2 behaviour)
+                          # "selective" = rate * membership(LIBRE) of last decision
+  history: 500
+  var_threshold: 16
+  detect_shadows: true    # shadow pixels are treated as background
+  warmup_frames: 6        # frames learned with warmup_rate (scene must be empty)
+  warmup_rate: 0.3
+  rate: 0.01              # blind rate, or max rate in selective mode
+  learn_max_d1: 0.08      # selective: learning stops once d1 reaches this fraction
+  selective_floor: 0.0    # selective: never below rate * floor. 0 = a seat that looks occupied
+                          # is never learned (reset it from the admin side if furniture moves).
+                          # Absorption time is ~0.105 / (rate * floor) frames: 0.001 -> ~1.5 h at 2 fps
+  morph_kernel: 3
+  min_contour_frac: 0.02  # contours smaller than this fraction of the ROI are ignored
+  canny: [50, 150]
+
+# ---------------------------------------------------------------------------
+# Decision and degradation (Hito 2, sections 7.2 and 11.4)
+# ---------------------------------------------------------------------------
+decision:
+  label_mode: supported   # "centroid" = Hito 2 as written; "supported" = only terms some
+                          # fired rule concluded (see docs/ISSUES_ALPHA.md, issue A1)
+  tie_tolerance: 0.02
+  low_confidence: 0.40    # membership below this => reported as low confidence
+  resolution: 501         # points used to discretise output universes (centroid)
+
+displacement:
+  enabled: true
+  max_shift_px: 6.0       # largest corner displacement vs reference (ORB + RANSAC)
+  min_inliers: 25         # fewer matches than this => check is inconclusive (ignored)
+  check_every: 10         # frames
+  consecutive: 3          # checks in a row above max_shift_px before RECALIBRATE (debounce)
+
+room:
+  trend_horizon_s: 120    # compare proportion free now vs this many seconds ago
+  trend_gain: 2.0         # T = 0.5 + gain * delta / 2, clipped to [0, 1]
+  stale_after_s: 15       # node silent longer than this => room NO_DATA

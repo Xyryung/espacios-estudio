@@ -1,0 +1,13 @@
+{
+  "_comment": "Base de hechos (Hito 2, section 5.1). Generate the real file with tools/calibrate_rois.py on an EMPTY reference frame. Vertices are pixel coordinates in the PREPARED video (after tools/prepare_video.py), ordered top-left, top-right, bottom-right, bottom-left as seen in the image.",
+  "room_id": "sala_demo",
+  "frame_size": [854, 480],
+  "reference_frame": null,
+  "rectified_size": [96, 96],
+  "camera": {"matrix": null, "dist": null},
+  "seats": [
+    {"seat_id": "P1", "vertices": [[120, 140], [300, 140], [300, 330], [120, 330]]},
+    {"seat_id": "P2", "vertices": [[340, 140], [520, 140], [520, 330], [340, 330]]},
+    {"seat_id": "P3", "vertices": [[560, 140], [740, 140], [740, 330], [560, 330]]}
+  ]
+}

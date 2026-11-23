@@ -1,0 +1,14 @@
+# Base de reglas del sistema de sala (Hito 2, seccion 3.4). 9 rules = F x T.
+system: sala
+inputs: [F, T]
+output: D
+rules:
+  - {id: S01, if: {F: ESCASA, T: LLENANDOSE}, then: NULA}
+  - {id: S02, if: {F: ESCASA, T: ESTABLE}, then: NULA}
+  - {id: S03, if: {F: ESCASA, T: VACIANDOSE}, then: BAJA}
+  - {id: S04, if: {F: MODERADA, T: LLENANDOSE}, then: BAJA}
+  - {id: S05, if: {F: MODERADA, T: ESTABLE}, then: MEDIA}
+  - {id: S06, if: {F: MODERADA, T: VACIANDOSE}, then: MEDIA}
+  - {id: S07, if: {F: AMPLIA, T: LLENANDOSE}, then: MEDIA}
+  - {id: S08, if: {F: AMPLIA, T: ESTABLE}, then: ALTA}
+  - {id: S09, if: {F: AMPLIA, T: VACIANDOSE}, then: ALTA}

@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Recordings and derived data are NOT committed (privacy: Hito 2, section 10.6)
+data/sessions/*
+data/logs/*
+data/results/*
+!data/sessions/.gitkeep
+!data/logs/.gitkeep
+!data/results/.gitkeep
+*.mp4
+*.mov
+*.MOV
+*.avi
+*.db
