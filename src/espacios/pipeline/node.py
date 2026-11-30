@@ -15,7 +15,9 @@ import numpy as np
 
 from ..config import Knowledge, RoomROIs
 from ..vision.background import SeatBackground, in_warmup, learning_rate
-from ..vision.descriptors import SeatWindow, edge_density, foreground_ratio, main_contour_solidity, ramp
+from ..vision.descriptors import (SeatWindow, edge_change, edge_density, foreground_ratio,
+                                  main_contour_solidity)
+from ..vision.photometric import BrightnessCompensator
 from ..vision.geometry import DisplacementChecker, SeatGeometry, Undistorter
 from ..vision.sources import Frame
 from .aggregators import Aggregator, build_aggregator
@@ -30,6 +32,7 @@ class FrameResult:
     seats: List[SeatDecision]
     proc_ms: float
     shift_px: Optional[float] = None
+    gain: float = 1.0
     masks: Dict[str, np.ndarray] = field(default_factory=dict, repr=False)
     contours: Dict[str, Optional[np.ndarray]] = field(default_factory=dict, repr=False)
 
@@ -69,9 +72,12 @@ class InferenceNode:
             _Seat(s.seat_id, SeatGeometry(s.vertices, size),
                   SeatBackground(self.bg_cfg["history"], self.bg_cfg["var_threshold"],
                                  self.bg_cfg["detect_shadows"], self.bg_cfg["morph_kernel"]),
-                  SeatWindow(self.win_cfg["frames"], self.win_cfg["persistence_d1"]))
+                  SeatWindow(self.win_cfg["frames"], self.win_cfg["persistence_d1"],
+                             float(self.bg_cfg.get("min_contour_frac", 0.02))))
             for s in rois.seats
         ]
+        self.norm_cfg = m["normalization"]
+        self.photo = BrightnessCompensator.from_config(m.get("photometric", {}))
         self.disp_cfg = m.get("displacement", {})
         self.disp: Optional[DisplacementChecker] = None
         if self.disp_cfg.get("enabled") and rois.reference_frame and rois.reference_frame.exists():
@@ -89,6 +95,8 @@ class InferenceNode:
             if seat_id is None or s.seat_id == seat_id:
                 s.bg.reset()
                 s.libre_mu = 1.0
+        if seat_id is None and self.photo:
+            self.photo.reset()
 
     def process(self, frame: Frame) -> FrameResult:
         t0 = time.perf_counter()
@@ -113,11 +121,16 @@ class InferenceNode:
 
         canny = tuple(self.bg_cfg.get("canny", [50, 150]))
         min_frac = float(self.bg_cfg.get("min_contour_frac", 0.02))
+        d2_mode = self.norm_cfg.get("d2_mode", "diff")
+        tol = int(self.norm_cfg.get("d2_tolerance_px", 1))
+        # one colour conversion per frame; brightness compensation acts on the luma of the
+        # whole frame BEFORE any seat model sees it (issue R2: daylight steps)
+        frame_ycc = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)
+        gain = self.photo.apply(frame_ycc) if self.photo else 1.0
         decisions: List[SeatDecision] = []
         masks, contours = {}, {}
         for s in self.seats:
-            crop = s.geom.rectify(img)
-            ycc = cv2.cvtColor(crop, cv2.COLOR_BGR2YCrCb)
+            ycc = s.geom.rectify(frame_ycc)
             luma = ycc[:, :, 0]
             if in_warmup(s.bg.frames_seen, self.bg_cfg):
                 rate = learning_rate(self.bg_cfg["mode"], s.bg.frames_seen, self.bg_cfg, 1.0)
@@ -133,10 +146,16 @@ class InferenceNode:
                 rate = learning_rate("selective", s.bg.frames_seen, self.bg_cfg, s.libre_mu, d1)
                 s.bg.update(ycc, rate)                          # gate 2: graded update
             bg_luma = s.bg.background_luma()
-            d2_raw = max(0.0, edge_density(luma, canny) - edge_density(bg_luma, canny)) if bg_luma is not None else 0.0
+            if bg_luma is not None:
+                d2_diff = max(0.0, edge_density(luma, canny) - edge_density(bg_luma, canny))
+                d2_chg = edge_change(luma, bg_luma, canny, tol)
+            else:
+                d2_diff = d2_chg = 0.0
+            d2_raw = d2_chg if d2_mode == "change" else d2_diff
             d3, contour = main_contour_solidity(mask, min_frac)
-            ws = s.win.push(d1, luma)
-            desc = Descriptors(d1, d2_raw, d3, ws.d4_intensity_raw, ws.d4_motion_raw, ws.d5)
+            ws = s.win.push(d1, luma, mask)
+            desc = Descriptors(d1, d2_raw, d3, ws.d4_intensity_raw, ws.d4_motion_raw, ws.d5,
+                               ws.d4_motion_fg_raw, d2_diff, d2_chg)
             warm = ws.count < int(self.win_cfg.get("min_frames", 6)) or \
                 s.bg.frames_seen <= int(self.bg_cfg.get("warmup_frames", 6))
             dec = decide(s.seat_id, frame.t, desc, self.kb, self.aggregator, warmup=warm, bg_rate=rate)
@@ -155,7 +174,7 @@ class InferenceNode:
         else:
             status = "OK"
         return FrameResult(frame.t, frame.index, status, decisions,
-                           (time.perf_counter() - t0) * 1000.0, self._last_shift, masks, contours)
+                           (time.perf_counter() - t0) * 1000.0, self._last_shift, gain, masks, contours)
 
 
 # --------------------------------------------------------------------------- overlay

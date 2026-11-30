@@ -40,6 +40,8 @@ def overrides_from_params(path, aggregator_variant=None):
     with open(path, "r", encoding="utf-8") as fh:
         p = yaml.safe_load(fh)
     o = {"normalization": p.get("normalization", {})}
+    if p.get("evidence"):
+        o["evidence"] = p["evidence"]
     variants = p.get("aggregators", {})
     v = variants.get(aggregator_variant or "choquet_pos")
     if v and "densities" in v:
@@ -60,6 +62,8 @@ def main():
     ap.add_argument("--variant", default="choquet_pos", help="which fitted Choquet variant to use online")
     ap.add_argument("--aggregator", default="choquet", choices=["choquet", "weighted_mean", "crisp_and"])
     ap.add_argument("--background", choices=["blind", "selective"])
+    ap.add_argument("--photometric", choices=["none", "gain"], help="override brightness compensation")
+    ap.add_argument("--d2-mode", choices=["diff", "change"], help="override the edge descriptor")
     ap.add_argument("--fps", type=float, default=2.0)
     ap.add_argument("--session", default=None, help="session name written in the log (default: file stem)")
     ap.add_argument("--log", help="write per-seat JSONL here")
@@ -74,6 +78,10 @@ def main():
     over = overrides_from_params(a.params, a.variant)
     if a.background:
         over.setdefault("background", {})["mode"] = a.background
+    if a.photometric:
+        over.setdefault("photometric", {})["mode"] = a.photometric
+    if a.d2_mode:
+        over.setdefault("normalization", {})["d2_mode"] = a.d2_mode
     kb = load_knowledge(a.knowledge, overrides=over)
     rois = load_rois(a.rois)
     agg = build_aggregator(a.aggregator, kb.measures)
@@ -91,7 +99,9 @@ def main():
     log = open(a.log, "w", encoding="utf-8") if a.log else None
     writer = None
     print(f"aggregator: {agg.describe()}\nbackground: {kb.measures['background']['mode']}  "
-          f"d4: {kb.measures['normalization']['d4_mode']}/{kb.measures['normalization'].get('d4_scale', 'linear')}")
+          f"d4: {kb.measures['normalization']['d4_mode']}/{kb.measures['normalization'].get('d4_scale', 'linear')}  "
+          f"d2: {kb.measures['normalization'].get('d2_mode', 'diff')}  "
+          f"photometric: {kb.measures.get('photometric', {}).get('mode', 'none')}")
     t_wall0 = time.monotonic()
     proc = []
     paused = False
@@ -105,7 +115,7 @@ def main():
                            "status": res.status, "label": d.label, "value": d.value, "membership": d.membership,
                            "low_conf": d.low_confidence, "warmup": d.warmup, "G": d.G, "V": d.V, "P": d.P,
                            "h1": d.h[0], "h2": d.h[1], "h3": d.h[2], **d.descriptors,
-                           "bg_rate": d.bg_rate, "proc_ms": round(res.proc_ms, 3)}
+                           "bg_rate": d.bg_rate, "gain": round(res.gain, 4), "proc_ms": round(res.proc_ms, 3)}
                     log.write(json.dumps(row) + "\n")
             if pub:
                 pub.send(res.state_vector(rois.room_id, a.node_id, include_trace=a.trace))

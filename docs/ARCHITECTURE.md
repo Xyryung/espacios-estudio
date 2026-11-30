@@ -21,10 +21,12 @@ densities in (0, 1).
 
 1. `FrameSource` delivers a frame and its timestamp (file, USB camera or stream; resampled to 2 fps
    by timestamp).
-2. For each seat: perspective rectification to 96x96 → YCrCb → background model **classifies with
-   the model frozen** → mask.
-3. d1 (foreground ratio), d2 (edge density minus the background's), d3 (solidity of the largest
-   contour); the window adds d4 (temporal variation) and d5 (persistence).
+2. The whole frame is converted to YCrCb once and its luma scaled by the brightness compensator.
+   For each seat: rectification to 96x96 → background model **classifies with the model
+   frozen** → mask.
+3. d1 (foreground ratio), d2 (edges that appeared or disappeared vs the background), d3 (solidity
+   of the largest contour); the window adds d4 (motion of the occupant's own pixels) and d5
+   (persistence).
 4. Normalisation and ramps → evidences h1..h3 → aggregator → G.
 5. Mamdani (G, V = d4, P = d5) → label, centroid, membership, fired rules.
 6. Background **update** with a rate gated by the decision and by how empty the seat looks now.
@@ -43,6 +45,11 @@ densities in (0, 1).
 | D7 | room-system breakpoints not specified | own starting values in `measures.yaml` (room_variables) | gap in Hito 2 |
 | D8 | two independent labellers | you + a friend, or you twice (intra-rater κ) | one-person team |
 | D9 | MQTT as scaling path | HTTP + bounded local queue; SSE for "presentar" | as planned for the prototype |
+| D10 | no photometric step | global brightness compensation before background subtraction | issue R2 (daylight) |
+| D11 | d2 = edge density now minus background | d2 = edges that appeared or disappeared | issue R3 (AUC 0.26 -> 0.996) |
+| D12 | d4 over the whole region | d4 only on the occupant's foreground pixels | issue R4 |
+| D13 | parameters fixed by hand | normalisation and densities fitted on one room, tested on another (`knowledge/fitted/`) | Evaluación Q25 open items |
+| D14 | overhead camera | oblique view from a high corner; seat boxes cover the volume a seated person occupies | real classrooms; occlusion by front rows declared |
 
 ## Degradation behaviour (Hito 2 §11.4)
 

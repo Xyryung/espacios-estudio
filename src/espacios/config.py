@@ -104,8 +104,12 @@ def validate_measures(m: Dict[str, Any]) -> List[str]:
     w = m.get("window", {})
     if int(w.get("frames", 0)) < 2:
         problems.append("window.frames must be >= 2")
-    if m.get("normalization", {}).get("d4_mode") not in ("intensity", "motion"):
-        problems.append("normalization.d4_mode must be 'intensity' or 'motion'")
+    if m.get("normalization", {}).get("d4_mode") not in ("intensity", "motion", "motion_fg"):
+        problems.append("normalization.d4_mode must be 'intensity', 'motion' or 'motion_fg'")
+    if m.get("normalization", {}).get("d2_mode", "diff") not in ("diff", "change"):
+        problems.append("normalization.d2_mode must be 'diff' or 'change'")
+    if m.get("photometric", {}).get("mode", "none") not in ("none", "gain"):
+        problems.append("photometric.mode must be 'none' or 'gain'")
     if m.get("normalization", {}).get("d4_scale", "linear") not in ("linear", "log"):
         problems.append("normalization.d4_scale must be 'linear' or 'log'")
     if m.get("background", {}).get("mode") not in ("blind", "selective"):

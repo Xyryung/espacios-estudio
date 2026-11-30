@@ -1,0 +1,68 @@
+fitted_on:
+  logs:
+  - data/logs/s01.jsonl
+  labels:
+  - data/labels/s01_kenneth.csv
+  rows: 2956
+  margin_s: 20.0
+  objective: f1
+  date: '2026-11-24T03:00:53'
+  sessions:
+  - s01
+normalization:
+  d2_mode: change
+  d2_tolerance_px: 1
+  d2_k: 0.08409
+  d4_mode: motion_fg
+  d4_scale: log
+  d4_intensity_floor: 0.11301
+  d4_intensity_k: 9.91101
+  d4_motion_floor: 0.22822
+  d4_motion_k: 5.36422
+  d4_motion_fg_floor: 0.0922
+  d4_motion_fg_k: 7.79219
+evidence: {}
+aggregators:
+  choquet_hito2:
+    densities:
+    - 0.42
+    - 0.3
+    - 0.12
+    auc: 0.9935071678847703
+  choquet_pos:
+    densities:
+    - 0.15
+    - 0.75
+    - 0.05
+    lambda: 0.3139403690590865
+    auc: 0.9955
+    separation: 0.6612025935603036
+    macro_f1: 0.9566897223624947
+  choquet_neg:
+    densities:
+    - 0.2
+    - 0.95
+    - 0.1
+    lambda: -0.8664379682006202
+    auc: 0.9955
+    separation: 0.6678192003995667
+    macro_f1: 0.9407430798748465
+  weighted_mean:
+    weights:
+    - 0.15
+    - 0.8
+    - 0.05
+    auc: 0.9955
+    separation: 0.6627885939569377
+    macro_f1: 0.9566897223624947
+  crisp_and:
+    thresholds:
+    - 0.24
+    - 0.22
+    - 1.0
+    use:
+    - true
+    - true
+    - false
+    balanced_accuracy: 0.9965504857855556
+    macro_f1: 0.9565225973121968

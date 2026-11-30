@@ -17,11 +17,14 @@ from .aggregators import Aggregator
 @dataclass
 class Descriptors:
     d1: float
-    d2_raw: float
+    d2_raw: float             # the d2 variant selected by normalization.d2_mode
     d3: float
     d4_intensity_raw: float
     d4_motion_raw: float
     d5: float
+    d4_motion_fg_raw: float = 0.0
+    d2_diff_raw: float = 0.0      # both d2 variants are kept for the log / analysis
+    d2_change_raw: float = 0.0
 
     def normalized(self, m: Dict) -> Dict[str, float]:
         n = m["normalization"]
@@ -29,6 +32,9 @@ class Descriptors:
         if n["d4_mode"] == "intensity":
             d4 = scale_value(self.d4_intensity_raw, float(n["d4_intensity_k"]),
                              float(n.get("d4_intensity_floor", 0.0)), scale)
+        elif n["d4_mode"] == "motion_fg":
+            d4 = scale_value(self.d4_motion_fg_raw, float(n["d4_motion_fg_k"]),
+                             float(n.get("d4_motion_fg_floor", 0.0)), scale)
         else:
             d4 = scale_value(self.d4_motion_raw, float(n["d4_motion_k"]),
                              float(n.get("d4_motion_floor", 0.0)), scale)
@@ -105,6 +111,8 @@ def decide(seat_id: str, t: float, desc: Descriptors, kb: Knowledge, aggregator:
         G=G, V=V, P=P, h=h,
         descriptors={"d1": desc.d1, "d2_raw": desc.d2_raw, "d3": desc.d3,
                      "d4_intensity_raw": desc.d4_intensity_raw,
-                     "d4_motion_raw": desc.d4_motion_raw, "d5": desc.d5},
+                     "d4_motion_raw": desc.d4_motion_raw, "d5": desc.d5,
+                     "d4_motion_fg_raw": desc.d4_motion_fg_raw,
+                     "d2_diff_raw": desc.d2_diff_raw, "d2_change_raw": desc.d2_change_raw},
         normalized=norm, aggregation=agg_trace, mamdani=res, bg_rate=bg_rate,
     )

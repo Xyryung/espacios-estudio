@@ -58,12 +58,77 @@ add the real-data issues below them.
 - **Status**: consistent with the error-asymmetry criterion (Hito 2 §3.3), so left as is. Measure it
   on real data (the walk-by scenario) before changing R16 to LIBRE.
 
-## Real-data issues (fill in during Alpha)
+## Real-data issues (sessions s01 and s02, iPhone originals, 19 Nov 2026)
 
-| # | Type (architecture / integration / reasoning) | What happened | Evidence (session, time, numbers) | Correction | Before → after |
-|---|---|---|---|---|---|
-| R1 | | | | | |
-| R2 | | | | | |
+Protocol for every number below: calibrate on one session, test on the other (two
+different classrooms), both directions; steady state with a 20 s transition margin;
+ground truth = Kenneth's interval labels. "Macro F1" = mean of the three class F1.
 
-Tag the code: `git tag alpha` before the first corrections, `git tag beta` after them, so the
-report can cite both versions.
+### R0 (integration): unusable WhatsApp recordings (first attempt, 17 Nov)
+- Video stabilisation / phone movement made the image drift up to 62 px and scale up
+  to 6.5%; WhatsApp recompressed to 1.37 Mbps. 22-26% of an EMPTY room read as foreground;
+  the node was in RECALIBRATE 96% of the time; motion separated person from object with
+  AUC 0.04-0.53 (inverted). Fix: re-record (fixed mount, stabilisation off, original file).
+  New recordings: drift < 2 px, empty-scene foreground 0.19% (s01).
+
+### R1 (architecture): a person present from the first frame is learned as background
+- s01: someone sits at a back desk for the whole session. The background is learned in
+  the first seconds assuming an empty scene, so that seat cannot be monitored. Not
+  fixable without an empty-scene start: declared as an operating requirement; the seat
+  was not marked.
+
+### R2 (integration): daylight steps create 'ghosts' -> brightness compensation
+- s02 brightens by 7-8 grey levels at ~2:30 (sun). All seats flicker to OBJETO/PERSONA;
+  seats occupied during the step keep a stale background and read OBJETO for minutes
+  after the person leaves (P3: 438-700 s).
+- Correction: `vision/photometric.py`, global gain on the luma so the frame median stays at
+  the reference value (`photometric.mode: gain`).
+- Effect (Choquet, Hito 2 densities, cross-room): macro F1 0.610 -> 0.695 (test s02),
+  0.715 -> 0.753 (test s01); AUC of G 0.866 -> 0.949 and 0.929 -> 0.986. Choquet went from
+  tying / losing against crisp AND to beating it in both directions at this stage.
+
+### R3 (knowledge): Hito 2's edge descriptor fails on real people -> edge change
+- d2 = edges(now) - edges(background) is 0 for a person in plain dark clothes (they HIDE
+  the chair's edges): AUC 0.26 for occupied vs free (inverted) on s01.
+- Correction: d2 = fraction of edges that APPEARED or DISAPPEARED (1 px tolerance),
+  `normalization.d2_mode: change`. Pure lighting changes do not move edges, so ghosts
+  score ~0 and are relearned.
+- Effect: d2 alone reaches AUC 0.996; medians LIBRE 0.005, OBJETO 0.029, PERSONA 0.073.
+  Fitted Choquet macro F1 0.830 (s02) / 0.838 (s01). False OBJETO on empty seats fell from
+  889 to 5 (s02) and from 392 to 1 (s01) decisions.
+
+### R4 (reasoning): neighbours' motion leaks into a seat -> foreground-only motion
+- A backpack next to a person who is still moving reads PERSONA because d4 measured motion
+  over the whole box.
+- Correction: `d4_mode: motion_fg`, motion measured only on pixels that are foreground in
+  two consecutive frames.
+- Effect: AUC PERSONA vs OBJETO 0.913 -> 0.925 (s01); recall PERSONA on s02 0.886 -> 0.984;
+  macro F1 0.828 (s02) / 0.851 (s01).
+
+### R5 (knowledge): calibrating the evidence scale on objects (tried, REJECTED)
+- Idea: small backpacks only reach ~30% of an evidence scale set by people (P5, 385-435 s),
+  so set the scale on OBJETO frames.
+- Result: empty-seat noise also saturates; macro F1 fell to 0.689 (s02) / 0.802 (s01).
+  Kept as an option (`fit_params.py --evidence-scale objects`), default unchanged.
+
+### Still open
+- A still person reads OBJETO (s01, 308-395 s: 168 decisions). Motion is the only cue
+  that separates them, and it is genuinely low; candidate: longer memory of past motion.
+- A small object can read LIBRE (s02 P5, 70 decisions).
+- One transition in s02 took 86 s and one was never confirmed (criterion 30 s).
+- Labelling: only one independent labelling exists; inter-rater agreement still to be measured.
+
+### Summary (cross-room, final configuration, fitted Choquet)
+
+| Test session | Macro F1 | F1 LIBRE | F1 OBJETO | F1 PERSONA | Recall PERSONA | AUC G | PERSONA->LIBRE |
+|---|---|---|---|---|---|---|---|
+| s02 (fit on s01) | 0.828 | 0.989 | 0.568 | 0.927 | 0.984 | 0.997 | 0 |
+| s01 (fit on s02) | 0.851 | 0.992 | 0.701 | 0.862 | 0.796 | 0.995 | 0 |
+
+Central experiment at this stage: fitted Choquet (lambda > 0), the weighted mean and crisp
+AND are within +-0.02 macro F1 of each other (crisp AND 0.819 / 0.862). Choquet and the
+weighted mean have 0-1 critical errors (PERSONA declared LIBRE) where crisp AND has 4 on
+s02. The fitted densities put most weight on d2 (0.75 / 0.65), which is now the best
+descriptor; with Hito 2's starting densities (more weight on d1) macro F1 is 0.684 / 0.774.
+
+Tags: `baseline` (before corrections), `beta-presentation` (labels), next: `beta`.

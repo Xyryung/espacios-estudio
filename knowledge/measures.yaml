@@ -95,14 +95,33 @@ evidence:
 # the raw value over occupied frames), then paste the result here.
 # ---------------------------------------------------------------------------
 normalization:
-  d2_k: 0.05            # raw d2 = edge density(current) - edge density(background)
-  d4_mode: motion       # "intensity" = variance of ROI mean intensity (Hito 2 text)
-                        # "motion"    = mean abs frame difference inside the ROI
+  d2_mode: change       # "diff":   edge density(now) - edge density(background)  (Hito 2's first d2)
+                        # "change": fraction of edges that appeared OR disappeared (issue R3)
+  d2_tolerance_px: 1    # edges within this distance count as unchanged (absorbs jitter)
+  d2_k: 0.08            # value of the raw d2 that maps to 1 (fit it with tools/fit_params.py;
+                        # 0.08 is the value fitted on session s01)
+  d4_mode: motion_fg    # "intensity" = variance of ROI mean intensity (Hito 2 text)
+                        # "motion"    = mean abs frame difference over the whole ROI
+                        # "motion_fg" = the same, only on pixels that are foreground in both
+                        #               frames: neighbours moving next to the seat do not count (R4)
   d4_scale: log         # "linear": (v - floor) / k   "log": log(v / floor) / log(k / floor)
   d4_intensity_floor: 0.05  # variance of the ROI mean grey level when nothing moves
   d4_intensity_k: 6.0       # value that maps to 1
   d4_motion_floor: 0.40     # mean abs frame difference of sensor noise (grey levels)
   d4_motion_k: 6.0          # value that maps to 1
+  d4_motion_fg_floor: 0.09  # same constants for the foreground-only variant (fitted on s01)
+  d4_motion_fg_k: 7.8
+
+# ---------------------------------------------------------------------------
+# Brightness compensation (issue R2): scale each frame's luma so its median stays at
+# the reference frame's value. Fixes uniform daylight / exposure steps, not local
+# sunlight patches.
+# ---------------------------------------------------------------------------
+photometric:
+  mode: gain              # "gain" or "none"
+  max_gain: 1.6           # never brighten or darken by more than this factor
+  subsample: 4            # median computed on every 4th pixel (speed)
+  smoothing: 0.0          # 0 = no smoothing between frames
 
 # ---------------------------------------------------------------------------
 # Working memory: sliding window (Hito 2, section 5.1)

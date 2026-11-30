@@ -37,7 +37,7 @@ py -3.11 -m venv .venv            # any Python 3.10+ works
 pip install -e ".[dev]"
 pip install matplotlib            # only for tools/plot_timeline.py
 winget install Gyan.FFmpeg        # for tools/prepare_video.py; reopen the terminal afterwards
-pytest                            # 41 tests, about a minute
+pytest                            # 49 tests, about a minute
 ```
 
 The tests check the fuzzy core against the numbers you published (Evaluación Q9 and Q14,
@@ -76,13 +76,25 @@ Read [`docs/RECORDING.md`](docs/RECORDING.md) before recording.
 
 The protocol and how to read the numbers: [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
+### Current calibrated configuration
+
+`knowledge/fitted/fit_on_s01.yaml` and `fit_on_s02.yaml` hold the parameters fitted on each
+recorded session. Use the one fitted on the OTHER room when you run or evaluate a session:
+
+```powershell
+python tools/run_node.py data/sessions/s02.mp4 --rois knowledge/rois/s02.json --session s02 --params knowledge/fitted/fit_on_s01.yaml --log data/logs/s02.jsonl --show
+python tools/evaluate.py --logs data/logs/s02.jsonl --labels data/labels/s02_kenneth.csv --params knowledge/fitted/fit_on_s01.yaml --out data/results/eval_s02
+```
+
+Results so far and every correction made after the first recordings: `docs/ISSUES_ALPHA.md`.
+
 ## 4. Live mode (demo)
 
 ```powershell
 # terminal 1: services
 uvicorn espacios.server.app:app --port 8000
 # terminal 2: node on a USB webcam (0) or a phone stream URL, with traces for the diagnostic view
-python tools/run_node.py 0 --rois knowledge/rois/mesa.json --params data/results/fitted_params.yaml --publish http://127.0.0.1:8000 --trace --show
+python tools/run_node.py 0 --rois knowledge/rois/mesa.json --params knowledge/fitted/fit_on_s02.yaml --publish http://127.0.0.1:8000 --trace --show
 # browser: http://127.0.0.1:8000
 ```
 

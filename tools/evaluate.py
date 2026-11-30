@@ -46,14 +46,16 @@ def main():
         with open(a.params, "r", encoding="utf-8") as fh:
             p = yaml.safe_load(fh)
     over = {"normalization": p["normalization"]} if p.get("normalization") else {}
+    if p.get("evidence"):
+        over["evidence"] = p["evidence"]
     kb = load_knowledge(a.knowledge, overrides=over)
     m = kb.measures
     margin = a.margin if a.margin is not None else m["window"]["frames"] / 2.0
     labels = load_labels(a.labels)
     rows = [r for path in a.logs for r in load_log(path)]
     sessions = sorted({r["session"] for r in rows})
-    fitted_on = set()
-    if p.get("fitted_on"):
+    fitted_on = set((p.get("fitted_on") or {}).get("sessions", []))
+    if p.get("fitted_on") and not fitted_on:          # older files: look the sessions up in the logs
         for lp in p["fitted_on"].get("logs", []):
             fitted_on |= {r["session"] for r in load_log(lp)} if Path(lp).exists() else set()
     leak = sorted(fitted_on & set(sessions))

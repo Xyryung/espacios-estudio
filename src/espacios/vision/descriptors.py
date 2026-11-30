@@ -30,6 +30,30 @@ def edge_density(gray: np.ndarray, canny: Tuple[int, int] = (50, 150)) -> float:
     return float(np.count_nonzero(edges)) / float(edges.size)
 
 
+def edge_change(gray: np.ndarray, bg_gray: np.ndarray, canny: Tuple[int, int] = (50, 150),
+                tolerance_px: int = 1) -> float:
+    """Fraction of ROI pixels where an edge APPEARED or DISAPPEARED relative to the
+    background (a 'tolerance_px' neighbourhood absorbs sub-pixel jitter).
+
+    Why not 'edges now minus edges in the background' (Hito 2's first d2)? On real
+    footage a person in plain dark clothes HIDES the chair's edges, so that difference
+    is negative and clips to 0 (AUC 0.26 on session s01). Counting lost edges as well
+    fixes it. It also separates real objects from 'ghosts': after a pure lighting
+    change the edges do not move, so the change stays near 0 even when the colour
+    model reports foreground (issue R3 in docs/ISSUES_ALPHA.md)."""
+    e_now = cv2.Canny(gray, int(canny[0]), int(canny[1])) > 0
+    e_bg = cv2.Canny(bg_gray, int(canny[0]), int(canny[1])) > 0
+    if tolerance_px > 0:
+        k = cv2.getStructuringElement(cv2.MORPH_RECT, (2 * tolerance_px + 1, 2 * tolerance_px + 1))
+        near_now = cv2.dilate(e_now.astype(np.uint8), k) > 0
+        near_bg = cv2.dilate(e_bg.astype(np.uint8), k) > 0
+    else:
+        near_now, near_bg = e_now, e_bg
+    appeared = e_now & ~near_bg
+    vanished = e_bg & ~near_now
+    return float(np.count_nonzero(appeared) + np.count_nonzero(vanished)) / float(gray.size)
+
+
 def main_contour_solidity(mask: np.ndarray, min_frac: float = 0.02) -> Tuple[float, Optional[np.ndarray]]:
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
@@ -48,31 +72,43 @@ def main_contour_solidity(mask: np.ndarray, min_frac: float = 0.02) -> Tuple[flo
 class WindowStats:
     count: int
     d4_intensity_raw: float   # variance of ROI mean grey level
-    d4_motion_raw: float      # mean abs frame difference (grey levels)
+    d4_motion_raw: float      # mean abs frame difference over the whole ROI (grey levels)
     d5: float
+    d4_motion_fg_raw: float = 0.0   # mean abs frame difference inside the foreground only
 
 
 class SeatWindow:
     """Working memory of one seat (Hito 2, section 5.1: memoria de trabajo activa)."""
 
-    def __init__(self, frames: int, persistence_d1: float):
+    def __init__(self, frames: int, persistence_d1: float, min_fg_frac: float = 0.02):
         self.d1: Deque[float] = deque(maxlen=int(frames))
         self.mean_gray: Deque[float] = deque(maxlen=int(frames))
         self.motion: Deque[float] = deque(maxlen=int(frames))
+        self.motion_fg: Deque[float] = deque(maxlen=int(frames))
         self.thr = float(persistence_d1)
+        self.min_fg = float(min_fg_frac)
         self._prev_gray: Optional[np.ndarray] = None
+        self._prev_mask: Optional[np.ndarray] = None
 
-    def push(self, d1: float, gray: np.ndarray) -> WindowStats:
+    def push(self, d1: float, gray: np.ndarray, mask: Optional[np.ndarray] = None) -> WindowStats:
+        """mask (optional, 255 = foreground) restricts the second motion measure to the
+        occupant's own pixels, so people moving NEXT to the seat do not count."""
         self.d1.append(d1)
         self.mean_gray.append(float(gray.mean()))
         if self._prev_gray is not None:
-            self.motion.append(float(cv2.absdiff(gray, self._prev_gray).mean()))
+            diff = cv2.absdiff(gray, self._prev_gray)
+            self.motion.append(float(diff.mean()))
+            if mask is not None and self._prev_mask is not None:
+                region = (mask > 0) & (self._prev_mask > 0)        # pixels occupied in both frames
+                self.motion_fg.append(float(diff[region].mean()) if region.mean() >= self.min_fg else 0.0)
         self._prev_gray = gray.copy()
+        self._prev_mask = mask.copy() if mask is not None else None
         n = len(self.d1)
         var_int = float(np.var(self.mean_gray)) if n >= 2 else 0.0
         mot = float(np.mean(self.motion)) if self.motion else 0.0
+        mot_fg = float(np.mean(self.motion_fg)) if self.motion_fg else 0.0
         d5 = float(np.mean([v > self.thr for v in self.d1]))
-        return WindowStats(n, var_int, mot, d5)
+        return WindowStats(n, var_int, mot, d5, mot_fg)
 
 
 def normalize(value: float, k: float, floor: float = 0.0) -> float:

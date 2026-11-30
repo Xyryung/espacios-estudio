@@ -62,12 +62,20 @@ def main():
     ap.add_argument("--margin", type=float, help="seconds excluded after each change (default: window length)")
     ap.add_argument("--step", type=float, default=0.05, help="grid step for densities / weights")
     ap.add_argument("--objective", choices=["auc", "f1"], default="f1")
+    ap.add_argument("--evidence-scale", choices=["occupied", "objects"], default="occupied",
+                    help="which frames set the evidence scale (objects: tried and rejected, see R5)")
+    ap.add_argument("--weak-pct", type=float, default=95.0,
+                    help="percentile of those frames' evidence that maps to 1")
+    ap.add_argument("--fit-evidence", action=argparse.BooleanOptionalAction, default=False,
+                    help="also fit the d1 evidence ramp on those frames")
+    ap.add_argument("--d4-mode", choices=["intensity", "motion", "motion_fg"],
+                    help="temporal descriptor to use (default: measures.yaml)")
     ap.add_argument("--top-k", type=int, default=40, help="max candidates per regime scored end to end")
     ap.add_argument("--auc-tol", type=float, default=0.005, help="shortlist = AUC within this of the best")
     ap.add_argument("--max-rows-f1", type=int, default=2000, help="row subsample for the end-to-end score")
     a = ap.parse_args()
 
-    kb0 = load_knowledge(a.knowledge)
+    kb0 = load_knowledge(a.knowledge, overrides={"normalization": {"d4_mode": a.d4_mode}} if a.d4_mode else None)
     fps = 2.0
     margin = a.margin if a.margin is not None else kb0.measures["window"]["frames"] / fps
     labels = load_labels(a.labels)
@@ -86,7 +94,10 @@ def main():
 
     # ---------------------------------------------------------------- 1. separability
     print("\nRaw descriptor medians [p10 - p90] per class (does anything separate PERSONA from OBJETO?)")
-    for k in ("d1", "d2_raw", "d3", "d4_motion_raw", "d4_intensity_raw", "d5"):
+    for k in ("d1", "d2_raw", "d2_diff_raw", "d2_change_raw", "d3", "d4_motion_raw", "d4_motion_fg_raw",
+              "d4_intensity_raw", "d5"):
+        if k not in S[0]:
+            continue
         cells = []
         for c in CLASSES:
             v = np.array([r[k] for r in by[c]])
@@ -99,25 +110,48 @@ def main():
     occ = by["OBJETO"] + by["PERSONA"]
     pers = by["PERSONA"]
     norm = dict(n0)
-    if occ:
-        k2 = pct([r["d2_raw"] for r in occ], 95)
+    # Evidence scale: by default the 95th percentile of ALL occupied frames.
+    # Option --evidence-scale objects calibrates on the weakest occupant instead; it was
+    # tried on s01/s02 and REJECTED: empty-seat noise then saturates too and macro F1
+    # fell from 0.83-0.85 to 0.69-0.80 (issue R5 in docs/ISSUES_ALPHA.md).
+    weakest = by["OBJETO"] if (a.evidence_scale == "objects" and len(by["OBJETO"]) >= 20) else occ
+    evidence_over = {}
+    if weakest:
+        k2 = pct([r["d2_raw"] for r in weakest], a.weak_pct)
         if k2 > 0:
             norm["d2_k"] = round(k2, 5)
+        if a.fit_evidence:
+            hi1 = pct([r["d1"] for r in weakest], a.weak_pct)
+            lo1 = float(kb0.measures["evidence"]["d1"]["lo"])
+            if hi1 > lo1 + 0.02:
+                evidence_over["d1"] = {"lo": lo1, "hi": round(hi1, 4)}
     if libre and pers:
-        for mode, key in (("motion", "d4_motion_raw"), ("intensity", "d4_intensity_raw")):
-            floor = max(pct([r[key] for r in libre], 50) * 1.1, 1e-4)
+        for mode, key in (("motion", "d4_motion_raw"), ("motion_fg", "d4_motion_fg_raw"),
+                          ("intensity", "d4_intensity_raw")):
+            if key not in S[0]:
+                continue
+            if mode == "motion_fg":
+                # empty seats have no foreground (value 0): the noise floor is the
+                # residual motion of a STILL occupant, i.e. the OBJETO frames
+                ref = [r[key] for r in by["OBJETO"] if r[key] > 0] or [r[key] for r in libre if r[key] > 0]
+                floor = max(pct(ref, 50) * 1.1, 1e-3) if ref else 0.4
+            else:
+                floor = max(pct([r[key] for r in libre], 50) * 1.1, 1e-4)
             k = max(pct([r[key] for r in pers], 95), floor * 1.5)
             norm[f"d4_{mode}_floor"] = round(floor, 5)
             norm[f"d4_{mode}_k"] = round(k, 5)
         # which d4 variant separates PERSONA from OBJETO better?
         if by["OBJETO"]:
-            for key in ("d4_motion_raw", "d4_intensity_raw"):
+            for key in ("d4_motion_raw", "d4_motion_fg_raw", "d4_intensity_raw"):
+                if key not in S[0]:
+                    continue
                 sc = [r[key] for r in by["OBJETO"] + pers]
                 y = [False] * len(by["OBJETO"]) + [True] * len(pers)
                 print(f"  AUC PERSONA vs OBJETO using {key}: {auc(sc, y):.3f}")
     print("\nnormalisation:", {k: norm[k] for k in norm if k.startswith(("d2", "d4"))})
 
-    kb = load_knowledge(a.knowledge, overrides={"normalization": norm})
+    print("evidence ramps:", evidence_over or "(unchanged)")
+    kb = load_knowledge(a.knowledge, overrides={"normalization": norm, **({"evidence": evidence_over} if evidence_over else {})})
     H = evidence_matrix(S, kb)
     y = np.array([r["gt"] != "LIBRE" for r in S])
     for i, name in enumerate(("h1 (d1)", "h2 (d2)", "h3 (d3)")):
@@ -209,10 +243,12 @@ def main():
           f"{best_and[0]:.4f}  macro F1 {best_and[2]:.4f}")
 
     out = {
-        "fitted_on": {"logs": a.logs, "labels": a.labels, "rows": len(S), "margin_s": margin,
+        "fitted_on": {"sessions": sorted({r["session"] for r in S}),
+                      "logs": a.logs, "labels": a.labels, "rows": len(S), "margin_s": margin,
                       "objective": a.objective,
                       "date": dt.datetime.now().isoformat(timespec="seconds")},
         "normalization": {k: norm[k] for k in norm},
+        "evidence": evidence_over,
         "aggregators": {
             "choquet_hito2": {"densities": hito2, "auc": auc_hito2},
             **{k: {"densities": g, "lambda": solve_lambda(g), "auc": v[1], "separation": v[2], "macro_f1": v[0]}

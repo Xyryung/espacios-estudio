@@ -74,7 +74,8 @@ def change_times(intervals: Sequence[Interval]) -> List[Tuple[float, str, str]]:
 
 # ------------------------------------------------------------------------- recompute
 def descriptors_from_row(r: Dict) -> Descriptors:
-    return Descriptors(r["d1"], r["d2_raw"], r["d3"], r["d4_intensity_raw"], r["d4_motion_raw"], r["d5"])
+    return Descriptors(r["d1"], r["d2_raw"], r["d3"], r["d4_intensity_raw"], r["d4_motion_raw"], r["d5"],
+                       r.get("d4_motion_fg_raw", 0.0), r.get("d2_diff_raw", 0.0), r.get("d2_change_raw", 0.0))
 
 
 def recompute(rows: Sequence[Dict], kb: Knowledge, aggregator: Aggregator) -> List[Dict]:
