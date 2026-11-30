@@ -72,8 +72,13 @@ def main():
     ap.add_argument("--trace", action="store_true", help="send full traces to the server (diagnostic mode)")
     ap.add_argument("--show", action="store_true")
     ap.add_argument("--save-video")
-    ap.add_argument("--realtime", action="store_true")
+    ap.add_argument("--realtime", action="store_true", help="pace the replay to the video clock")
+    ap.add_argument("--speed", type=float, default=1.0,
+                    help="with --realtime: replay this many times faster than the video clock (e.g. 3 or 4). "
+                         "Only the pacing changes; --fps and every result stay the same")
     a = ap.parse_args()
+    if a.speed <= 0:
+        ap.error("--speed must be > 0")
 
     over = overrides_from_params(a.params, a.variant)
     if a.background:
@@ -101,7 +106,8 @@ def main():
     print(f"aggregator: {agg.describe()}\nbackground: {kb.measures['background']['mode']}  "
           f"d4: {kb.measures['normalization']['d4_mode']}/{kb.measures['normalization'].get('d4_scale', 'linear')}  "
           f"d2: {kb.measures['normalization'].get('d2_mode', 'diff')}  "
-          f"photometric: {kb.measures.get('photometric', {}).get('mode', 'none')}")
+          f"photometric: {kb.measures.get('photometric', {}).get('mode', 'none')}"
+          + (f"  replay: x{a.speed:g}" if a.realtime and a.speed != 1 else ""))
     t_wall0 = time.monotonic()
     proc = []
     paused = False
@@ -123,12 +129,15 @@ def main():
                 vis = draw_overlay(frame.image, node, res)
                 if a.save_video:
                     if writer is None:
-                        writer = cv2.VideoWriter(a.save_video, cv2.VideoWriter_fourcc(*"mp4v"), a.fps,
+                        writer = cv2.VideoWriter(a.save_video, cv2.VideoWriter_fourcc(*"mp4v"), a.fps * a.speed,
                                                  (vis.shape[1], vis.shape[0]))
                     writer.write(vis)
                 if a.show:
                     cv2.imshow("nodo de inferencia", vis)
+                    was_paused, t_key = paused, time.monotonic()
                     k = cv2.waitKey(1 if not paused else 0) & 0xFF
+                    if was_paused:  # time spent paused must not count toward the replay clock
+                        t_wall0 += time.monotonic() - t_key
                     if k == ord("q"):
                         break
                     if k == ord(" "):
@@ -141,7 +150,7 @@ def main():
                             if d.mamdani:
                                 print(kb.state_system.explain(d.mamdani, f"[t={res.t:.1f}s] {d.seat_id}"))
             if a.realtime:
-                wait = frame.t - (time.monotonic() - t_wall0)
+                wait = frame.t / a.speed - (time.monotonic() - t_wall0)
                 if wait > 0:
                     time.sleep(wait)
             if frame.index % 120 == 0:
