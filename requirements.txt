@@ -1,0 +1,11 @@
+# Dependencias de ejecucion (ver pyproject.toml para la definicion del paquete)
+numpy>=1.24
+opencv-python>=4.8
+pyyaml>=6.0
+fastapi>=0.110
+uvicorn>=0.27
+
+# Dependencias de pruebas y desarrollo
+pytest>=8
+httpx>=0.27
+matplotlib>=3.7   # solo para tools/plot_timeline.py

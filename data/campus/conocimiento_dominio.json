@@ -1,0 +1,702 @@
+{
+  "campus": "Universidad Tecnologica de Panama",
+  "facultad": "Facultad de Ingenieria de Sistemas Computacionales",
+  "version": "1.0",
+  "salas": [
+    {
+      "room_id": "aula_s01",
+      "descripcion": "Aula de prueba 1: 2 puestos marcados, vista oblicua desde una esquina alta",
+      "archivo_rois": "knowledge/rois/s01.json",
+      "puestos": [
+        "P1",
+        "P2"
+      ]
+    },
+    {
+      "room_id": "aula_s02",
+      "descripcion": "Aula de prueba 2: 5 puestos marcados, vista oblicua desde una esquina alta",
+      "archivo_rois": "knowledge/rois/s02.json",
+      "puestos": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5"
+      ]
+    },
+    {
+      "room_id": "sala_demo",
+      "descripcion": "Sala sintetica para pruebas automaticas",
+      "archivo_rois": "knowledge/rois/sala_demo.json",
+      "puestos": [
+        "P1",
+        "P2",
+        "P3"
+      ]
+    }
+  ],
+  "estados_puesto": [
+    "LIBRE",
+    "OBJETO",
+    "PERSONA"
+  ],
+  "niveles_disponibilidad": [
+    "NULA",
+    "BAJA",
+    "MEDIA",
+    "ALTA"
+  ],
+  "variables_estado": {
+    "G": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "BAJO": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.18,
+            0.38
+          ]
+        },
+        "MEDIO": {
+          "tipo": "tri",
+          "parametros": [
+            0.28,
+            0.5,
+            0.72
+          ]
+        },
+        "ALTO": {
+          "tipo": "trap",
+          "parametros": [
+            0.62,
+            0.82,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "V": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "QUIETA": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.12,
+            0.3
+          ]
+        },
+        "MODERADA": {
+          "tipo": "tri",
+          "parametros": [
+            0.2,
+            0.45,
+            0.7
+          ]
+        },
+        "ALTA": {
+          "tipo": "trap",
+          "parametros": [
+            0.55,
+            0.78,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "P": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "BREVE": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.15,
+            0.35
+          ]
+        },
+        "MEDIA": {
+          "tipo": "tri",
+          "parametros": [
+            0.25,
+            0.5,
+            0.75
+          ]
+        },
+        "PROLONGADA": {
+          "tipo": "trap",
+          "parametros": [
+            0.6,
+            0.82,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "E": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "LIBRE": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.14,
+            0.36
+          ]
+        },
+        "OBJETO": {
+          "tipo": "tri",
+          "parametros": [
+            0.28,
+            0.5,
+            0.72
+          ]
+        },
+        "PERSONA": {
+          "tipo": "trap",
+          "parametros": [
+            0.64,
+            0.86,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "variables_sala": {
+    "F": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "ESCASA": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.15,
+            0.35
+          ]
+        },
+        "MODERADA": {
+          "tipo": "tri",
+          "parametros": [
+            0.25,
+            0.5,
+            0.75
+          ]
+        },
+        "AMPLIA": {
+          "tipo": "trap",
+          "parametros": [
+            0.65,
+            0.85,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "T": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "LLENANDOSE": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.3,
+            0.45
+          ]
+        },
+        "ESTABLE": {
+          "tipo": "tri",
+          "parametros": [
+            0.35,
+            0.5,
+            0.65
+          ]
+        },
+        "VACIANDOSE": {
+          "tipo": "trap",
+          "parametros": [
+            0.55,
+            0.7,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    },
+    "D": {
+      "universo": [
+        0.0,
+        1.0
+      ],
+      "terminos": {
+        "NULA": {
+          "tipo": "trap",
+          "parametros": [
+            0.0,
+            0.0,
+            0.1,
+            0.25
+          ]
+        },
+        "BAJA": {
+          "tipo": "tri",
+          "parametros": [
+            0.15,
+            0.35,
+            0.55
+          ]
+        },
+        "MEDIA": {
+          "tipo": "tri",
+          "parametros": [
+            0.45,
+            0.65,
+            0.85
+          ]
+        },
+        "ALTA": {
+          "tipo": "trap",
+          "parametros": [
+            0.75,
+            0.9,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "medida_choquet": {
+    "densidades": [
+      0.42,
+      0.3,
+      0.12
+    ],
+    "criterios": [
+      "x1=d1",
+      "x2=d2",
+      "x3=d3"
+    ]
+  },
+  "reglas_estado": [
+    {
+      "id": "R01",
+      "si": {
+        "G": "BAJO",
+        "V": "QUIETA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R02",
+      "si": {
+        "G": "BAJO",
+        "V": "QUIETA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R03",
+      "si": {
+        "G": "BAJO",
+        "V": "QUIETA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R04",
+      "si": {
+        "G": "BAJO",
+        "V": "MODERADA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R05",
+      "si": {
+        "G": "BAJO",
+        "V": "MODERADA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R06",
+      "si": {
+        "G": "BAJO",
+        "V": "MODERADA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R07",
+      "si": {
+        "G": "BAJO",
+        "V": "ALTA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R08",
+      "si": {
+        "G": "BAJO",
+        "V": "ALTA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R09",
+      "si": {
+        "G": "BAJO",
+        "V": "ALTA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R10",
+      "si": {
+        "G": "MEDIO",
+        "V": "QUIETA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R11",
+      "si": {
+        "G": "MEDIO",
+        "V": "QUIETA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "OBJETO"
+      }
+    },
+    {
+      "id": "R12",
+      "si": {
+        "G": "MEDIO",
+        "V": "QUIETA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "OBJETO"
+      }
+    },
+    {
+      "id": "R13",
+      "si": {
+        "G": "MEDIO",
+        "V": "MODERADA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "LIBRE"
+      }
+    },
+    {
+      "id": "R14",
+      "si": {
+        "G": "MEDIO",
+        "V": "MODERADA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R15",
+      "si": {
+        "G": "MEDIO",
+        "V": "MODERADA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R16",
+      "si": {
+        "G": "MEDIO",
+        "V": "ALTA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R17",
+      "si": {
+        "G": "MEDIO",
+        "V": "ALTA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R18",
+      "si": {
+        "G": "MEDIO",
+        "V": "ALTA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R19",
+      "si": {
+        "G": "ALTO",
+        "V": "QUIETA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "OBJETO"
+      }
+    },
+    {
+      "id": "R20",
+      "si": {
+        "G": "ALTO",
+        "V": "QUIETA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "OBJETO"
+      }
+    },
+    {
+      "id": "R21",
+      "si": {
+        "G": "ALTO",
+        "V": "QUIETA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "OBJETO"
+      }
+    },
+    {
+      "id": "R22",
+      "si": {
+        "G": "ALTO",
+        "V": "MODERADA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R23",
+      "si": {
+        "G": "ALTO",
+        "V": "MODERADA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R24",
+      "si": {
+        "G": "ALTO",
+        "V": "MODERADA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R25",
+      "si": {
+        "G": "ALTO",
+        "V": "ALTA",
+        "P": "BREVE"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R26",
+      "si": {
+        "G": "ALTO",
+        "V": "ALTA",
+        "P": "MEDIA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    },
+    {
+      "id": "R27",
+      "si": {
+        "G": "ALTO",
+        "V": "ALTA",
+        "P": "PROLONGADA"
+      },
+      "entonces": {
+        "E": "PERSONA"
+      }
+    }
+  ],
+  "reglas_sala": [
+    {
+      "id": "S01",
+      "si": {
+        "F": "ESCASA",
+        "T": "LLENANDOSE"
+      },
+      "entonces": {
+        "D": "NULA"
+      }
+    },
+    {
+      "id": "S02",
+      "si": {
+        "F": "ESCASA",
+        "T": "ESTABLE"
+      },
+      "entonces": {
+        "D": "NULA"
+      }
+    },
+    {
+      "id": "S03",
+      "si": {
+        "F": "ESCASA",
+        "T": "VACIANDOSE"
+      },
+      "entonces": {
+        "D": "BAJA"
+      }
+    },
+    {
+      "id": "S04",
+      "si": {
+        "F": "MODERADA",
+        "T": "LLENANDOSE"
+      },
+      "entonces": {
+        "D": "BAJA"
+      }
+    },
+    {
+      "id": "S05",
+      "si": {
+        "F": "MODERADA",
+        "T": "ESTABLE"
+      },
+      "entonces": {
+        "D": "MEDIA"
+      }
+    },
+    {
+      "id": "S06",
+      "si": {
+        "F": "MODERADA",
+        "T": "VACIANDOSE"
+      },
+      "entonces": {
+        "D": "MEDIA"
+      }
+    },
+    {
+      "id": "S07",
+      "si": {
+        "F": "AMPLIA",
+        "T": "LLENANDOSE"
+      },
+      "entonces": {
+        "D": "MEDIA"
+      }
+    },
+    {
+      "id": "S08",
+      "si": {
+        "F": "AMPLIA",
+        "T": "ESTABLE"
+      },
+      "entonces": {
+        "D": "ALTA"
+      }
+    },
+    {
+      "id": "S09",
+      "si": {
+        "F": "AMPLIA",
+        "T": "VACIANDOSE"
+      },
+      "entonces": {
+        "D": "ALTA"
+      }
+    }
+  ]
+}

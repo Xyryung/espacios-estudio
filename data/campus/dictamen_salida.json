@@ -1,0 +1,114 @@
+{
+  "descripcion": "Contrato de salida: peticion que publica el nodo (puerto Estado) y respuesta del servicio con la disponibilidad de la sala",
+  "peticion": {
+    "metodo": "POST",
+    "ruta": "/api/nodes/nodo_aula_s02/state",
+    "cuerpo": {
+      "node_id": "nodo_aula_s02",
+      "room_id": "aula_s02",
+      "t": 500.0,
+      "status": "OK",
+      "timestamp": 1796000000.0,
+      "seats": [
+        {
+          "seat_id": "P1",
+          "label": "PERSONA",
+          "value": 0.8526,
+          "membership": 0.9664,
+          "low_confidence": false,
+          "warmup": false,
+          "trace": {
+            "inputs": {
+              "G": 0.9941,
+              "V": 0.5413,
+              "P": 1.0
+            },
+            "fired": [
+              {
+                "id": "R24",
+                "strength": 0.6346,
+                "consequent": "PERSONA",
+                "text": "R24: SI G es ALTO Y V es MODERADA Y P es PROLONGADA ENTONCES E es PERSONA"
+              }
+            ],
+            "explicacion": "P1 se clasifico como PERSONA (centroide 0.85, pertenencia 0.97) porque G=0.99 (ALTO 1.00), V=0.54 (MODERADA 0.63), P=1.00 (PROLONGADA 1.00). La regla dominante es R24 (PERSONA) con activacion 0.63."
+          }
+        },
+        {
+          "seat_id": "P2",
+          "label": "OBJETO",
+          "value": 0.5302,
+          "membership": 0.8628,
+          "low_confidence": false,
+          "warmup": false,
+          "trace": {
+            "inputs": {
+              "G": 0.465,
+              "V": 0.213,
+              "P": 1.0
+            },
+            "fired": [
+              {
+                "id": "R12",
+                "strength": 0.4835,
+                "consequent": "OBJETO",
+                "text": "R12: SI G es MEDIO Y V es QUIETA Y P es PROLONGADA ENTONCES E es OBJETO"
+              },
+              {
+                "id": "R15",
+                "strength": 0.0519,
+                "consequent": "PERSONA",
+                "text": "R15: SI G es MEDIO Y V es MODERADA Y P es PROLONGADA ENTONCES E es PERSONA"
+              }
+            ],
+            "explicacion": "P2 se clasifico como OBJETO (centroide 0.53, pertenencia 0.86) porque G=0.47 (MEDIO 0.84), V=0.21 (QUIETA 0.48), P=1.00 (PROLONGADA 1.00). La regla dominante es R12 (OBJETO) con activacion 0.48; compite R15 (PERSONA) con 0.05."
+          }
+        },
+        {
+          "seat_id": "P4",
+          "label": "LIBRE",
+          "value": 0.1325,
+          "membership": 1.0,
+          "low_confidence": false,
+          "warmup": false,
+          "trace": {
+            "inputs": {
+              "G": 0.0523,
+              "V": 0.0,
+              "P": 0.0
+            },
+            "fired": [
+              {
+                "id": "R01",
+                "strength": 1.0,
+                "consequent": "LIBRE",
+                "text": "R01: SI G es BAJO Y V es QUIETA Y P es BREVE ENTONCES E es LIBRE"
+              }
+            ],
+            "explicacion": "P4 se clasifico como LIBRE (centroide 0.13, pertenencia 1.00) porque G=0.05 (BAJO 1.00), V=0.00 (QUIETA 1.00), P=0.00 (BREVE 1.00). La regla dominante es R01 (LIBRE) con activacion 1.00."
+          }
+        }
+      ]
+    }
+  },
+  "respuesta": {
+    "ok": true,
+    "room": {
+      "room_id": "aula_s02",
+      "status": "OK",
+      "total": 3,
+      "counts": {
+        "LIBRE": 1,
+        "OBJETO": 1,
+        "PERSONA": 1,
+        "INCIERTO": 0
+      },
+      "proportion_free": 0.3333333333333333,
+      "trend": 0.5,
+      "level": "MEDIA",
+      "level_value": 0.5680213941698353,
+      "explanation": "La sala aula_s02 se clasifico como MEDIA (centroide 0.57, pertenencia 0.59) porque F=0.33 (MODERADA 0.33), T=0.50 (ESTABLE 1.00). La regla dominante es S05 (MEDIA) con activacion 0.33; compite S02 (NULA) con 0.08.",
+      "node_id": "nodo_aula_s02"
+    }
+  }
+}

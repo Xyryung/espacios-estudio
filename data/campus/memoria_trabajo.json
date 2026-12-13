@@ -1,0 +1,74 @@
+{
+  "room_id": "aula_s02",
+  "origen": "filas reales del registro de la sesion s02 (parametros ajustados en s01)",
+  "ventana": {
+    "cuadros": 40,
+    "fps": 2,
+    "segundos": 20.0
+  },
+  "puestos": [
+    {
+      "seat_id": "P1",
+      "t": 500.0,
+      "descriptores_crudos": {
+        "d1": 0.6094,
+        "d2": 0.1278,
+        "d3": 0.8911,
+        "d4_motion_fg": 1.0183,
+        "d5": 1.0
+      },
+      "evidencias": {
+        "x1": 1.0,
+        "x2": 1.0,
+        "x3": 0.9094
+      },
+      "entradas_mamdani": {
+        "G": 0.9941,
+        "V": 0.5413,
+        "P": 1.0
+      }
+    },
+    {
+      "seat_id": "P2",
+      "t": 660.0,
+      "descriptores_crudos": {
+        "d1": 0.1555,
+        "d2": 0.0378,
+        "d3": 0.7304,
+        "d4_motion_fg": 0.2372,
+        "d5": 1.0
+      },
+      "evidencias": {
+        "x1": 0.4839,
+        "x2": 0.449,
+        "x3": 0.6621
+      },
+      "entradas_mamdani": {
+        "G": 0.465,
+        "V": 0.213,
+        "P": 1.0
+      }
+    },
+    {
+      "seat_id": "P4",
+      "t": 300.0,
+      "descriptores_crudos": {
+        "d1": 0.0,
+        "d2": 0.0059,
+        "d3": 0.0,
+        "d4_motion_fg": 0.0,
+        "d5": 0.0
+      },
+      "evidencias": {
+        "x1": 0.0,
+        "x2": 0.0697,
+        "x3": 0.0
+      },
+      "entradas_mamdani": {
+        "G": 0.0523,
+        "V": 0.0,
+        "P": 0.0
+      }
+    }
+  ]
+}

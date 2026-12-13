@@ -1,7 +1,7 @@
 # Sistema de Visión Artificial para Disponibilidad de Espacios de Estudio
 
 Prototype for *Ingeniería de Sistemas Inteligentes*, Hito 3.
-It implements the design of Hito 2: a fixed overhead camera, one region of interest per seat,
+It implements the design of Hito 2: a fixed camera (oblique view from a high corner in the recordings), one region of interest per seat,
 classical descriptors, a **Choquet integral** to aggregate them, a **Mamdani** system with 27
 rules for the seat state (LIBRE / OBJETO / PERSONA) and a second Mamdani system with 9 rules
 for room availability (NULA / BAJA / MEDIA / ALTA). Every decision carries its full trace.
@@ -34,10 +34,10 @@ problems found while building are logged in [`docs/ISSUES_ALPHA.md`](docs/ISSUES
 cd espacios-estudio
 py -3.11 -m venv .venv            # any Python 3.10+ works
 .venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-pip install -e ".[dev]"
+pip install -e ".[dev]"          # or: pip install -r requirements.txt
 pip install matplotlib            # only for tools/plot_timeline.py
 winget install Gyan.FFmpeg        # for tools/prepare_video.py; reopen the terminal afterwards
-pytest                            # 49 tests, about a minute
+pytest                            # 54 tests, about a minute
 ```
 
 The tests check the fuzzy core against the numbers you published (Evaluación Q9 and Q14,
@@ -113,7 +113,14 @@ Everything the engine knows is in `knowledge/` and is validated at start-up:
   contradicting rules or an undefined term stops the program with the list of problems.
 - `rois/*.json`: the seats (base de hechos).
 
-## 6. Privacy
+## 6. Campus test data (JSON contracts)
+
+`data/campus/` holds the three JSON contracts of the integrated report (Capítulo 2.3): `conocimiento_dominio.json`
+(rooms, linguistic variables, Choquet measure, 27 + 9 rules), `memoria_trabajo.json` (working-memory snapshot of real
+log rows) and `dictamen_salida.json` (the request a node posts and the service reply). `tests/test_campus_contracts.py`
+checks them against the code.
+
+## 7. Privacy
 
 Recordings, logs and results are git-ignored. Record only people who agreed to it, and delete
 the raw videos once the labelled set is final (Hito 2 §10.6).
